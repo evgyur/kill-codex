@@ -15,6 +15,10 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/discord.ico");
     println!("cargo:rerun-if-changed=assets/chrome.ico");
 
+    println!("cargo:rerun-if-changed=assets/telegram.ico");
+
+    println!("cargo:rerun-if-changed=assets/call-of-duty.ico");
+
     if env::var("PROFILE").as_deref() != Ok("release") {
         return;
     }

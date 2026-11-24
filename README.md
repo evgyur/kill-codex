@@ -5,7 +5,7 @@
 <h1 align="center">KILL APPS</h1>
 
 <p align="center">
-  Codex, DeepSeek Harness, Hermes Desktop, Amnezia, Discord или Chrome — завершить всё дерево процессов одним кликом.
+  Codex, DeepSeek Harness, Hermes Desktop, Amnezia, Discord, Chrome, Telegram или Call of Duty — завершить всё дерево процессов одним кликом.
 </p>
 
 <p align="center">
@@ -40,6 +40,8 @@
 | `KILL DISCORD` | `Discord.exe` | Все дочерние процессы |
 | `KILL CHROME` | `chrome.exe` | Все дочерние процессы |
 | `KILL DSH` | `DeepSeekDesktop.exe` | Только его дочерние WebView и другие потомки |
+| `KILL CALL OF DUTY` | `cod.exe`, `sp26-cod.exe` | Call of Duty HQ, кампания и их дочерние процессы |
+| `KILL TELEGRAM` | `Telegram.exe` | Все запущенные экземпляры Telegram и их дочерние процессы |
 | `KILL HERMES` | `hermes-canary.exe` | Все экземпляры Hermes Desktop и их дочерние процессы; отдельный Hermes Agent не затрагивается |
 
 Имена сравниваются без учёта регистра. Приложение не использует опасный поиск по произвольной подстроке: цели каждой кнопки изолированы точным списком и контролируемыми префиксами.
@@ -90,7 +92,7 @@ cargo build --release
 ## Что внутри
 
 - Rust и прямые вызовы Win32 API;
-- нативный интерфейс с шестью owner-drawn кнопками, векторными и оригинальными встроенными логотипами;
+- нативный интерфейс с восемью owner-drawn кнопками, векторными и оригинальными встроенными логотипами;
 - двухснимочная проверка дерева процессов и закрепление process handles перед завершением;
 - ограниченное по времени подтверждение остановки процессов и служб;
 - фоновый worker, поэтому окно продолжает перерисовываться во время операции;

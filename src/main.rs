@@ -49,13 +49,15 @@ const ID_KILL_DISCORD: usize = 1003;
 const ID_KILL_CHROME: usize = 1004;
 const ID_KILL_DEEPSEEK: usize = 1005;
 const ID_KILL_HERMES: usize = 1006;
+const ID_KILL_TELEGRAM: usize = 1007;
+const ID_KILL_CALL_OF_DUTY: usize = 1008;
 const WM_ACTION_COMPLETE: u32 = WM_APP + 1;
 const PROCESS_WAIT: Duration = Duration::from_secs(3);
 const SERVICE_WAIT: Duration = Duration::from_secs(5);
 
 static STATUS: AtomicIsize = AtomicIsize::new(0);
 static DETAILS: AtomicIsize = AtomicIsize::new(0);
-static BUTTONS: [AtomicIsize; 6] = [const { AtomicIsize::new(0) }; 6];
+static BUTTONS: [AtomicIsize; 8] = [const { AtomicIsize::new(0) }; 8];
 static WINDOW_ALIVE: AtomicBool = AtomicBool::new(false);
 static REPORT_MAILBOX: OnceLock<Mutex<Option<ActionReport>>> = OnceLock::new();
 static UI_STATE: OnceLock<Mutex<UiState>> = OnceLock::new();
@@ -68,16 +70,20 @@ enum AppTarget {
     Chrome,
     DeepSeek,
     Hermes,
+    Telegram,
+    CallOfDuty,
 }
 
 impl AppTarget {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 8] = [
         Self::Codex,
         Self::Amnezia,
         Self::Discord,
         Self::Chrome,
         Self::DeepSeek,
         Self::Hermes,
+        Self::Telegram,
+        Self::CallOfDuty,
     ];
 
     fn index(self) -> usize {
@@ -88,6 +94,8 @@ impl AppTarget {
             Self::Chrome => 3,
             Self::DeepSeek => 4,
             Self::Hermes => 5,
+            Self::Telegram => 6,
+            Self::CallOfDuty => 7,
         }
     }
 
@@ -99,6 +107,8 @@ impl AppTarget {
             Self::Chrome => ID_KILL_CHROME,
             Self::DeepSeek => ID_KILL_DEEPSEEK,
             Self::Hermes => ID_KILL_HERMES,
+            Self::Telegram => ID_KILL_TELEGRAM,
+            Self::CallOfDuty => ID_KILL_CALL_OF_DUTY,
         }
     }
 
@@ -110,6 +120,8 @@ impl AppTarget {
             ID_KILL_CHROME => Some(Self::Chrome),
             ID_KILL_DEEPSEEK => Some(Self::DeepSeek),
             ID_KILL_HERMES => Some(Self::Hermes),
+            ID_KILL_TELEGRAM => Some(Self::Telegram),
+            ID_KILL_CALL_OF_DUTY => Some(Self::CallOfDuty),
             _ => None,
         }
     }
@@ -128,6 +140,8 @@ impl AppTarget {
             Self::Chrome => "chrome",
             Self::DeepSeek => "dsh",
             Self::Hermes => "hermes",
+            Self::Telegram => "telegram",
+            Self::CallOfDuty => "cod",
         }
     }
 
@@ -139,6 +153,8 @@ impl AppTarget {
             Self::Chrome => "Chrome",
             Self::DeepSeek => "DeepSeek Harness",
             Self::Hermes => "Hermes Desktop",
+            Self::Telegram => "Telegram",
+            Self::CallOfDuty => "Call of Duty",
         }
     }
 
@@ -150,6 +166,8 @@ impl AppTarget {
             Self::Chrome => "KILL CHROME",
             Self::DeepSeek => "KILL DSH",
             Self::Hermes => "KILL HERMES",
+            Self::Telegram => "KILL TELEGRAM",
+            Self::CallOfDuty => "KILL CALL OF DUTY",
         }
     }
 
@@ -176,6 +194,8 @@ impl AppTarget {
             Self::Chrome => name == "chrome.exe" || name == "chrome",
             Self::DeepSeek => name == "deepseekdesktop.exe" || name == "deepseekdesktop",
             Self::Hermes => name == "hermes-canary.exe" || name == "hermes-canary",
+            Self::Telegram => name == "telegram.exe" || name == "telegram",
+            Self::CallOfDuty => matches!(name.as_str(), "cod.exe" | "cod" | "sp26-cod.exe" | "sp26-cod"),
         }
     }
 
@@ -196,6 +216,10 @@ impl AppTarget {
             (Self::DeepSeek, true) => rgb(0, 50, 125),
             (Self::Hermes, false) => rgb(17, 24, 39),
             (Self::Hermes, true) => rgb(0, 0, 0),
+            (Self::Telegram, false) => rgb(0, 136, 204),
+            (Self::Telegram, true) => rgb(0, 102, 153),
+            (Self::CallOfDuty, false) => rgb(65, 75, 37),
+            (Self::CallOfDuty, true) => rgb(40, 48, 20),
         }
     }
 }
@@ -351,7 +375,7 @@ unsafe fn wide_ptr_to_string(pointer: *const u16) -> String {
 }
 
 fn usage_error() -> String {
-    "Использование: Kill-Codex.exe --dry-run [codex|amnezia|discord|chrome|dsh|hermes]".to_string()
+    "Использование: Kill-Codex.exe --dry-run [codex|amnezia|discord|chrome|dsh|hermes|telegram|cod]".to_string()
 }
 
 fn parse_args<I, S>(args: I) -> Result<RunMode, String>
@@ -1134,6 +1158,8 @@ unsafe fn draw_logo(
             AppTarget::Chrome => 7,
             AppTarget::DeepSeek => 2,
             AppTarget::Hermes => 3,
+            AppTarget::Telegram => 8,
+            AppTarget::CallOfDuty => 9,
         };
         draw_resource_icon(hdc, resource_id, left, top);
     }
@@ -1193,7 +1219,7 @@ unsafe extern "system" fn window_proc(
                 let subtitle = CreateWindowExW(
                     0,
                     wide("STATIC").as_ptr(),
-                    wide("Codex · Amnezia · Discord · Chrome · DSH · Hermes").as_ptr(),
+                    wide("Codex · Amnezia · Discord · Chrome · DSH · Hermes · Telegram · COD").as_ptr(),
                     WS_CHILD | WS_VISIBLE,
                     30,
                     56,
@@ -1211,6 +1237,8 @@ unsafe extern "system" fn window_proc(
                     (316, 168),
                     (30, 244),
                     (316, 244),
+                    (30, 320),
+                    (316, 320),
                 ];
                 for (target, (x, y)) in AppTarget::ALL.into_iter().zip(positions) {
                     let button = CreateWindowExW(
@@ -1236,7 +1264,7 @@ unsafe extern "system" fn window_proc(
                     wide("Готово к запуску").as_ptr(),
                     WS_CHILD | WS_VISIBLE,
                     30,
-                    328,
+                    404,
                     556,
                     24,
                     hwnd,
@@ -1255,7 +1283,7 @@ unsafe extern "system" fn window_proc(
                         | ES_AUTOVSCROLL as u32
                         | ES_READONLY as u32,
                     30,
-                    358,
+                    434,
                     556,
                     118,
                     hwnd,
@@ -1343,7 +1371,7 @@ fn run_gui() {
             CW_USEDEFAULT,
             CW_USEDEFAULT,
             634,
-            532,
+            608,
             null_mut(),
             null_mut(),
             instance,
@@ -1416,6 +1444,46 @@ fn main() {
 mod tests {
     use super::*;
     use std::cell::Cell;
+
+    #[test]
+    fn call_of_duty_targets_game_and_campaign_without_matching_codex() {
+        for name in ["cod.exe", "COD.EXE", "sp26-cod.exe"] {
+            assert!(AppTarget::CallOfDuty.matches_process(name));
+        }
+        for name in ["codex.exe", "codex-code-mode-host.exe", "Steam.exe", "CODBrokerService.exe", "bootstrapper.exe", "codinstallcleaner.exe"] {
+            assert!(!AppTarget::CallOfDuty.matches_process(name));
+        }
+        let processes = vec![
+            ProcessInfo { pid: 10, parent_pid: 1, name: "cod.exe".into() },
+            ProcessInfo { pid: 11, parent_pid: 10, name: "codCrashHandler.exe".into() },
+            ProcessInfo { pid: 20, parent_pid: 1, name: "sp26-cod.exe".into() },
+            ProcessInfo { pid: 30, parent_pid: 1, name: "codex.exe".into() },
+            ProcessInfo { pid: 40, parent_pid: 1, name: "Steam.exe".into() },
+        ];
+        assert_eq!(target_pids(&processes, AppTarget::CallOfDuty, 99), HashSet::from([10, 11, 20]));
+        assert_eq!(parse_args(["app.exe", "--dry-run", "cod"]), Ok(RunMode::DryRun(AppTarget::CallOfDuty)));
+        assert_eq!(AppTarget::from_button_id(ID_KILL_CALL_OF_DUTY), Some(AppTarget::CallOfDuty));
+        assert_eq!(AppTarget::ALL[AppTarget::CallOfDuty.index()], AppTarget::CallOfDuty);
+    }
+
+    #[test]
+    fn telegram_selects_all_instances_and_children_only() {
+        assert!(AppTarget::Telegram.matches_process("Telegram.exe"));
+        assert!(AppTarget::Telegram.matches_process("TELEGRAM.EXE"));
+        for name in ["TelegramUpdater.exe", "telegram-helper.exe", "chrome.exe"] {
+            assert!(!AppTarget::Telegram.matches_process(name));
+        }
+        let processes = vec![
+            ProcessInfo { pid: 10, parent_pid: 1, name: "Telegram.exe".into() },
+            ProcessInfo { pid: 20, parent_pid: 1, name: "Telegram.exe".into() },
+            ProcessInfo { pid: 21, parent_pid: 20, name: "helper.exe".into() },
+            ProcessInfo { pid: 30, parent_pid: 1, name: "chrome.exe".into() },
+        ];
+        assert_eq!(target_pids(&processes, AppTarget::Telegram, 99), HashSet::from([10, 20, 21]));
+        assert_eq!(parse_args(["app.exe", "--dry-run", "telegram"]), Ok(RunMode::DryRun(AppTarget::Telegram)));
+        assert_eq!(AppTarget::from_button_id(ID_KILL_TELEGRAM), Some(AppTarget::Telegram));
+        assert_eq!(AppTarget::ALL[AppTarget::Telegram.index()], AppTarget::Telegram);
+    }
 
     #[test]
     fn matches_each_target_without_cross_matching() {
