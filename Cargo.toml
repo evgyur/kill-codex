@@ -2,7 +2,7 @@
 name = "kill-codex"
 version = "1.3.2"
 edition = "2024"
-description = "Tiny native Windows utility that terminates Codex, DeepSeek Harness, Hermes Desktop, Amnezia, Discord, Chrome, Telegram, or Call of Duty."
+description = "Tiny native Windows utility that terminates Codex, DeepSeek Harness, Hermes Desktop, Amnezia, Discord, Chrome, Telegram, Call of Duty, or Steam."
 license = "MIT"
 repository = "https://github.com/evgyur/kill-codex"
 

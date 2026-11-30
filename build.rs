@@ -19,6 +19,8 @@ fn main() {
 
     println!("cargo:rerun-if-changed=assets/call-of-duty.ico");
 
+    println!("cargo:rerun-if-changed=assets/steam.ico");
+
     if env::var("PROFILE").as_deref() != Ok("release") {
         return;
     }

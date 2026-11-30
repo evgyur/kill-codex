@@ -51,13 +51,14 @@ const ID_KILL_DEEPSEEK: usize = 1005;
 const ID_KILL_HERMES: usize = 1006;
 const ID_KILL_TELEGRAM: usize = 1007;
 const ID_KILL_CALL_OF_DUTY: usize = 1008;
+const ID_KILL_STEAM: usize = 1009;
 const WM_ACTION_COMPLETE: u32 = WM_APP + 1;
 const PROCESS_WAIT: Duration = Duration::from_secs(3);
 const SERVICE_WAIT: Duration = Duration::from_secs(5);
 
 static STATUS: AtomicIsize = AtomicIsize::new(0);
 static DETAILS: AtomicIsize = AtomicIsize::new(0);
-static BUTTONS: [AtomicIsize; 8] = [const { AtomicIsize::new(0) }; 8];
+static BUTTONS: [AtomicIsize; 9] = [const { AtomicIsize::new(0) }; 9];
 static WINDOW_ALIVE: AtomicBool = AtomicBool::new(false);
 static REPORT_MAILBOX: OnceLock<Mutex<Option<ActionReport>>> = OnceLock::new();
 static UI_STATE: OnceLock<Mutex<UiState>> = OnceLock::new();
@@ -72,10 +73,11 @@ enum AppTarget {
     Hermes,
     Telegram,
     CallOfDuty,
+    Steam,
 }
 
 impl AppTarget {
-    const ALL: [Self; 8] = [
+    const ALL: [Self; 9] = [
         Self::Codex,
         Self::Amnezia,
         Self::Discord,
@@ -84,6 +86,7 @@ impl AppTarget {
         Self::Hermes,
         Self::Telegram,
         Self::CallOfDuty,
+        Self::Steam,
     ];
 
     fn index(self) -> usize {
@@ -96,6 +99,7 @@ impl AppTarget {
             Self::Hermes => 5,
             Self::Telegram => 6,
             Self::CallOfDuty => 7,
+            Self::Steam => 8,
         }
     }
 
@@ -109,6 +113,7 @@ impl AppTarget {
             Self::Hermes => ID_KILL_HERMES,
             Self::Telegram => ID_KILL_TELEGRAM,
             Self::CallOfDuty => ID_KILL_CALL_OF_DUTY,
+            Self::Steam => ID_KILL_STEAM,
         }
     }
 
@@ -122,6 +127,7 @@ impl AppTarget {
             ID_KILL_HERMES => Some(Self::Hermes),
             ID_KILL_TELEGRAM => Some(Self::Telegram),
             ID_KILL_CALL_OF_DUTY => Some(Self::CallOfDuty),
+            ID_KILL_STEAM => Some(Self::Steam),
             _ => None,
         }
     }
@@ -142,6 +148,7 @@ impl AppTarget {
             Self::Hermes => "hermes",
             Self::Telegram => "telegram",
             Self::CallOfDuty => "cod",
+            Self::Steam => "steam",
         }
     }
 
@@ -155,6 +162,7 @@ impl AppTarget {
             Self::Hermes => "Hermes Desktop",
             Self::Telegram => "Telegram",
             Self::CallOfDuty => "Call of Duty",
+            Self::Steam => "Steam",
         }
     }
 
@@ -168,6 +176,7 @@ impl AppTarget {
             Self::Hermes => "KILL HERMES",
             Self::Telegram => "KILL TELEGRAM",
             Self::CallOfDuty => "KILL CALL OF DUTY",
+            Self::Steam => "KILL STEAM",
         }
     }
 
@@ -196,6 +205,7 @@ impl AppTarget {
             Self::Hermes => name == "hermes-canary.exe" || name == "hermes-canary",
             Self::Telegram => name == "telegram.exe" || name == "telegram",
             Self::CallOfDuty => matches!(name.as_str(), "cod.exe" | "cod" | "sp26-cod.exe" | "sp26-cod"),
+            Self::Steam => matches!(name.as_str(), "steam.exe" | "steam" | "steamwebhelper.exe" | "steamwebhelper"),
         }
     }
 
@@ -220,6 +230,8 @@ impl AppTarget {
             (Self::Telegram, true) => rgb(0, 102, 153),
             (Self::CallOfDuty, false) => rgb(65, 75, 37),
             (Self::CallOfDuty, true) => rgb(40, 48, 20),
+            (Self::Steam, false) => rgb(27, 40, 56),
+            (Self::Steam, true) => rgb(15, 25, 38),
         }
     }
 }
@@ -375,7 +387,7 @@ unsafe fn wide_ptr_to_string(pointer: *const u16) -> String {
 }
 
 fn usage_error() -> String {
-    "Использование: Kill-Codex.exe --dry-run [codex|amnezia|discord|chrome|dsh|hermes|telegram|cod]".to_string()
+    "Использование: Kill-Codex.exe --dry-run [codex|amnezia|discord|chrome|dsh|hermes|telegram|cod|steam]".to_string()
 }
 
 fn parse_args<I, S>(args: I) -> Result<RunMode, String>
@@ -1160,6 +1172,7 @@ unsafe fn draw_logo(
             AppTarget::Hermes => 3,
             AppTarget::Telegram => 8,
             AppTarget::CallOfDuty => 9,
+            AppTarget::Steam => 10,
         };
         draw_resource_icon(hdc, resource_id, left, top);
     }
@@ -1219,7 +1232,7 @@ unsafe extern "system" fn window_proc(
                 let subtitle = CreateWindowExW(
                     0,
                     wide("STATIC").as_ptr(),
-                    wide("Codex · Amnezia · Discord · Chrome · DSH · Hermes · Telegram · COD").as_ptr(),
+                    wide("Codex · Amnezia · Discord · Chrome · DSH · Hermes · Telegram · COD · Steam").as_ptr(),
                     WS_CHILD | WS_VISIBLE,
                     30,
                     56,
@@ -1239,6 +1252,7 @@ unsafe extern "system" fn window_proc(
                     (316, 244),
                     (30, 320),
                     (316, 320),
+                    (30, 396),
                 ];
                 for (target, (x, y)) in AppTarget::ALL.into_iter().zip(positions) {
                     let button = CreateWindowExW(
@@ -1264,7 +1278,7 @@ unsafe extern "system" fn window_proc(
                     wide("Готово к запуску").as_ptr(),
                     WS_CHILD | WS_VISIBLE,
                     30,
-                    404,
+                    480,
                     556,
                     24,
                     hwnd,
@@ -1283,7 +1297,7 @@ unsafe extern "system" fn window_proc(
                         | ES_AUTOVSCROLL as u32
                         | ES_READONLY as u32,
                     30,
-                    434,
+                    510,
                     556,
                     118,
                     hwnd,
@@ -1371,7 +1385,7 @@ fn run_gui() {
             CW_USEDEFAULT,
             CW_USEDEFAULT,
             634,
-            608,
+            684,
             null_mut(),
             null_mut(),
             instance,
@@ -1444,6 +1458,27 @@ fn main() {
 mod tests {
     use super::*;
     use std::cell::Cell;
+
+    #[test]
+    fn steam_selects_client_helpers_and_children_without_cross_matching() {
+        for name in ["Steam.exe", "STEAMWEBHELPER.EXE"] {
+            assert!(AppTarget::Steam.matches_process(name));
+        }
+        for name in ["steamservice.exe", "steamcmd.exe", "steamerrorreporter.exe", "codex.exe"] {
+            assert!(!AppTarget::Steam.matches_process(name));
+        }
+        let processes = vec![
+            ProcessInfo { pid: 10, parent_pid: 1, name: "steam.exe".into() },
+            ProcessInfo { pid: 11, parent_pid: 10, name: "game.exe".into() },
+            ProcessInfo { pid: 20, parent_pid: 1, name: "steamwebhelper.exe".into() },
+            ProcessInfo { pid: 30, parent_pid: 1, name: "steamservice.exe".into() },
+            ProcessInfo { pid: 40, parent_pid: 1, name: "game.exe".into() },
+        ];
+        assert_eq!(target_pids(&processes, AppTarget::Steam, 99), HashSet::from([10, 11, 20]));
+        assert_eq!(parse_args(["app.exe", "--dry-run", "steam"]), Ok(RunMode::DryRun(AppTarget::Steam)));
+        assert_eq!(AppTarget::from_button_id(ID_KILL_STEAM), Some(AppTarget::Steam));
+        assert_eq!(AppTarget::ALL[AppTarget::Steam.index()], AppTarget::Steam);
+    }
 
     #[test]
     fn call_of_duty_targets_game_and_campaign_without_matching_codex() {
